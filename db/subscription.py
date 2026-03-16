@@ -1,11 +1,10 @@
-from db.base import Base, Session
+from db.base import Base
 
 from sqlalchemy.dialects.postgresql import UUID
 import uuid
 
 from sqlalchemy import Column, String, Integer, Numeric, ForeignKey
 from sqlalchemy.orm import relationship
-from sqlalchemy import inspect
 
 from utils.utils import get_epoch, shift_12h_tf
 
@@ -17,22 +16,28 @@ class Subscription(Base):
     subscriber_id = Column(Numeric, ForeignKey('subscribers.id'))
     # subscription title for the selected material
     title = Column('title', String(128))
-    
-    # subscriber-defined preffered time to receive readings
+
+    # subscriber-defined preferred time to receive readings
     preferred_time_local = Column('preferred_time_local', String(10))
-    # system-translated preffered time to send readings
+    # system-translated preferred time to send readings
     preferred_time_utc = Column('preferred_time_utc', String(10))
     # utc offset respect bot's location
     utc_offset = Column('utc_offset', Integer)
     # subscription creation time in UTC
     creation_utc = Column('creation_utc', Numeric)
 
-    # this relatoin is necessary for cascade drop on subscription removing.
+    # this relation is necessary for cascade drop on subscription removing.
     #   however, it is not necessary to load all the quizzes every time.
     quizzes = relationship('Quiz', cascade='all, delete, delete-orphan')
 
     # -700 is PST to UTC offset (in summer)
-    def __init__(self, subscriber_id, title=None, preferred_time_local='10pm', utc_offset=-700, creation_utc=get_epoch()):
+    def __init__(self,
+                 subscriber_id,
+                 title=None,
+                 preferred_time_local='10pm',
+                 utc_offset=-700,
+                 creation_utc=get_epoch()
+        ):
         self.subscriber_id = subscriber_id
         self.title = title
         self.preferred_time_local = preferred_time_local
@@ -53,10 +58,6 @@ class Subscription(Base):
         session.add(self)
         session.commit()
 
-    def delete(self, session, id = None):
-        if id == None:
-            session.delete(self)
-        else:
-            subscription = session.query(Subscription).get(id)
-            session.delete(subscription)
+    def delete(self, session):
+        session.delete(self)
         session.commit()

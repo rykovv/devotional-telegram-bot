@@ -93,7 +93,8 @@ def send(all=False, month=None, day=None, chat_id=None):
                             'El equipo de Una Mirada de Fe y Esperanza'
                     _send_message(bot, subscription.subscriber_id, msg, consts.LEAST_BOT_SEND_MS)
                     
-                    subscription.delete(session, id=subscription.id)
+                    session.delete(session.query(Subscription).get(subscription.id))
+                    session.commit()
 
                 done = True
             except Exception as e:
@@ -106,7 +107,7 @@ def send(all=False, month=None, day=None, chat_id=None):
                 if not done:
                     done = retries > consts.MAX_SEND_RETRIES
                 
-    session.close()
+    Session.remove()
 
     if sent > 0:
         actuary.add_sent(sent)
@@ -143,13 +144,14 @@ def send_global_message(msg):
                 sent += 1
                 done = True
             except Exception as e:
+                action_taken, _ = process_send_exception(e, subscription, session)
                 report_exception(f'{e} sending at {get_current_utc_hour()} to {str(subscription.subscriber_id)}.'
-                                 f'\nAction: {process_send_exception(e, subscription, session)}')
+                                 f'\nAction: {action_taken}')
                 time.sleep(pow(2, retries) if retries < 9 else consts.MAX_RESEND_DELAY)
                 retries += 1
                 done = retries > consts.MAX_SEND_RETRIES
 
-    session.close()
+    Session.remove()
 
     if sent > 0:
         actuary.add_sent(sent)
@@ -216,5 +218,4 @@ def _expired_subscription(subscription):
         count = session.query(Promise).count()
     elif consts.MATERIAL_TYPES[subscription.title] == 'Counsel':
         count = session.query(Counsel).count()
-    session.close()
     return (days_since_epoch(subscription.creation_utc)+1 > count)

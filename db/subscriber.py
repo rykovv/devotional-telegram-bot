@@ -1,7 +1,6 @@
 from db.base import Base, Session
 
 from sqlalchemy import Column, String, Numeric
-from sqlalchemy import inspect
 from sqlalchemy.orm import relationship
 
 from utils.utils import get_epoch
@@ -9,7 +8,7 @@ from utils.utils import get_epoch
 
 class Subscriber(Base):
     __tablename__ = 'subscribers'
-    
+
     # telegram user id
     id = Column(Numeric, primary_key = True)
     # subscriber time zone in string, e.g. 'America/Los_Angeles'
@@ -17,11 +16,11 @@ class Subscriber(Base):
     # subscriber creation date
     creation_utc = Column('creation_utc', Numeric)
 
-    # foreign key relationship with subscriptions. on subscriber delete, 
+    # foreign key relationship with subscriptions. on subscriber delete,
     #   delete subscriptions in a cascade manner
-    subscriptions = relationship('Subscription', 
-                                cascade='all, delete, delete-orphan', 
-                                lazy='joined', 
+    subscriptions = relationship('Subscription',
+                                cascade='all, delete, delete-orphan',
+                                lazy='joined',
                                 order_by='asc(Subscription.creation_utc)')
 
     def __init__(self, id, time_zone=None, creation_utc=get_epoch()):

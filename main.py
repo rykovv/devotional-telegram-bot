@@ -868,7 +868,7 @@ def material_unsubscription_confirmation(update: Update, context: CallbackContex
     if update.message.text == 'Sí':
         removed_canceled = 'cancelada'
         if persisted_subscription(buffer.subscriptions[user.id]):
-            buffer.subscriptions[user.id].delete(main_session)
+            buffer.subscriptions[user.id].delete(Session())
             removed_canceled = 'eliminada'
         update.message.reply_text(
             f'De acuerdo. Su suscripción ha sido {removed_canceled}.\n\n'
@@ -888,7 +888,7 @@ def material_unsubscription_confirmation(update: Update, context: CallbackContex
 def get_statistics(update: Update, context: CallbackContext) -> int:
     user = update.message.from_user
     
-    if subscriber_exists(user.id) != None:
+    if subscriber_exists(user.id):
         by_devotional = ''
         sbd = actuary.subscriptions_by_material()
         stats = actuary.statistics()
