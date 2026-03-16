@@ -46,6 +46,7 @@ import actors.sender as sender
 import actors.actuary as actuary
 import actors.quizzer as quizzer
 import actors.doctor as doctor
+import actors.tzkeeper as tzkeeper
 
 
 # Setup the config
@@ -1237,8 +1238,9 @@ def main() -> None:
 
     # Start running scheduler in background
     tasks = [
-        {'fn': sender.send,        'interval_hours': 1, 'at': ':00', 'test_seconds': 30},
-        {'fn': doctor.health_check, 'interval_minutes': 5,            'test_seconds': 40},
+        {'fn': sender.send,            'interval_hours': 1, 'at': ':00', 'test_seconds': 30},
+        {'fn': doctor.health_check,     'interval_minutes': 5,            'test_seconds': 40},
+        {'fn': tzkeeper.update_offsets, 'interval_hours': 1, 'at': ':30', 'test_seconds': 60},
     ]
     scheduler.run(tasks)
     
