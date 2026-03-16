@@ -7,7 +7,7 @@ from actors.scheduler import catch_exceptions_decorator
 last_health_check = None
 last_send_none_ts = None
 
-# @scheduler_catch_exception
+
 @catch_exceptions_decorator
 def health_check():
     global last_send_none_ts, last_health_check
@@ -15,8 +15,7 @@ def health_check():
     if sender.last_send_ts is not None:
         past = datetime.now() - sender.last_send_ts
         if past > timedelta(hours=1, minutes=10):
-            # failed send thread detected
-            report_exception(f'{past} past last send time. Probably sender.send() broke. Last sent: {last_send_ts}')
+            report_exception(f'{past} past last send time. Probably sender.send() broke. Last sent: {sender.last_send_ts}')
     else:
         if last_send_none_ts is None:
             last_send_none_ts = datetime.now()
