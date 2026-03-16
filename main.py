@@ -293,7 +293,9 @@ def time_zone(update: Update, context: CallbackContext) -> int:
     buffer.subscribers[user.id].time_zone = tf.timezone_at(lat=user_location.latitude, lng=user_location.longitude)
     logger.info(f'User {user.first_name} time zone is {buffer.subscribers[user.id].time_zone}')
     
+    # get time in server's timezone
     now_utc = pytz.utc.localize(datetime.datetime.utcnow())
+    # get current user datetime based on server's datetime and user's timezone
     now_user = now_utc.astimezone(pytz.timezone(buffer.subscribers[user.id].time_zone))
     
     buffer.add_subscription(Subscription(subscriber_id=user.id, utc_offset=utc_offset_to_int(now_user.isoformat()[-6:]), creation_utc=get_epoch()))
@@ -1233,11 +1235,11 @@ def main() -> None:
     # Start the Bot
     updater.start_polling()
 
-    # Start running scheduler in background 
-    tasks = {
-        'send' : sender.send,
-        'health_check' : doctor.health_check
-    }
+    # Start running scheduler in background
+    tasks = [
+        {'fn': sender.send,        'interval_hours': 1, 'at': ':00', 'test_seconds': 30},
+        {'fn': doctor.health_check, 'interval_minutes': 5,            'test_seconds': 40},
+    ]
     scheduler.run(tasks)
     
     # Run the bot until you press Ctrl-C or the process receives SIGINT,

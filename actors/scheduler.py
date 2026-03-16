@@ -1,6 +1,7 @@
 import threading
 import time
 import functools
+import traceback
 
 from configparser import ConfigParser
 
@@ -12,42 +13,58 @@ config = ConfigParser()
 config.read(consts.CONFIG_FILE_NAME)
 
 cease_continuous_run = threading.Event()
+is_test = config['deployment']['build'] == 'test'
 
 
-# def scheduler_catch_exception(cancel_on_failure: bool = False):
-#     """ Decorator for catching exceptions for scheduled tasks.
-
-#     Args:
-#         cancel_on_failure (bool, optional): Cancel scheduler on failure. Defaults to False.
-#     """
 def catch_exceptions_decorator(job_func):
     @functools.wraps(job_func)
     def wrapper(*args, **kwargs):
         try:
             return job_func(*args, **kwargs)
         except Exception as e:
-            import traceback
             logger = get_logger()
             tb = ''.join(traceback.format_exception(None, e, e.__traceback__))
-            logger.error(f'Entered exception hander for one of the threads with following traceback:\n{tb}')
-            # never cancel on failure
-            # if cancel_on_failure:
-            #     return schedule.CancelJob
+            logger.error(f'Entered exception handler for one of the threads with following traceback:\n{tb}')
     return wrapper
-    # return catch_exceptions_decorator
 
 
-def run_continuously(interval=1):
+def _register_task(task):
+    """Register a single task descriptor with the schedule library.
+
+    Task descriptor keys:
+        fn:               callable to run
+        interval_hours:   run every N hours (optional)
+        at:               minute mark for hourly tasks, e.g. ':00' (optional)
+        interval_minutes: run every N minutes (optional)
+        interval_seconds: run every N seconds (optional)
+        test_seconds:     override interval in test deployment (optional)
+    """
+    fn = task['fn']
+
+    if is_test and 'test_seconds' in task:
+        schedule.every(task['test_seconds']).seconds.do(fn)
+        return
+
+    if 'interval_hours' in task:
+        job = schedule.every(task['interval_hours']).hours
+        if 'at' in task:
+            job.at(task['at'])
+        job.do(fn)
+    elif 'interval_minutes' in task:
+        schedule.every(task['interval_minutes']).minutes.do(fn)
+    elif 'interval_seconds' in task:
+        schedule.every(task['interval_seconds']).seconds.do(fn)
+
+
+def _run_continuously(interval=1):
     """Continuously run, while executing pending jobs at each
     elapsed time interval.
 
-    @return cease_continuous_run: threading. Event which can
-    be set to cease continuous run. Please note that it is
-    *intended behavior that run_continuously() does not run
-    missed jobs*. For example, if you've registered a job that
-    should run every minute and you set a continuous run
-    interval of one hour then your job won't be run 60 times
-    at each interval but only once.
+    Please note that it is *intended behavior that this does not
+    run missed jobs*. For example, if you've registered a job that
+    should run every minute and you set a continuous run interval
+    of one hour then your job won't be run 60 times at each
+    interval but only once.
     """
 
     class ScheduleThread(threading.Thread):
@@ -61,26 +78,14 @@ def run_continuously(interval=1):
     continuous_thread.start()
 
 
-# Start the background thread
-def run(tasks: dict, interval=1):
-    # Schedule devotional sending every hour at 00th minute
-    for task_name, task in tasks.items():
-        if task_name == 'send':
-            if config['deployment']['build'] == 'production':
-                schedule.every().hour.at(':00').do(task)
-            elif config['deployment']['build'] == 'test':
-                schedule.every(30).seconds.do(task)
-        elif task_name == 'health_check':
-            if config['deployment']['build'] == 'production':
-                schedule.every(5).minutes.do(task)
-            elif config['deployment']['build'] == 'test':
-                schedule.every(40).seconds.do(task)
+def run(tasks: list, interval=1):
+    """Start the background scheduler with the given task descriptors."""
+    for task in tasks:
+        _register_task(task)
 
-    run_continuously(interval)
+    _run_continuously(interval)
 
 
-# Stop the background thread
 def stop():
+    """Stop the background scheduler thread."""
     cease_continuous_run.set()
-
-
