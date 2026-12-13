@@ -46,8 +46,19 @@ class Settings(BaseSettings):
     enable_studies: bool = Field(default=False)
     send_documents_in_test: bool = Field(default=False)
 
-    # Phase 4: Telegram Mini App
+    # Phase 4: Telegram Mini App & IP Timezone Detection
+    webapp_enabled: bool = Field(default=True)
+    webapp_host: str = Field(default="0.0.0.0")
+    webapp_port: int = Field(default=8080, ge=1, le=65535)
     webapp_url: str | None = Field(default=None)
+    webapp_init_data_max_age_seconds: int = Field(default=86400, ge=60, le=604800)
+    # Strictly ignored outside ENVIRONMENT=test; enables browser-only local preview
+    webapp_dev_user_id: int | None = Field(default=None)
+    # Optional offline MaxMind/DB-IP .mmdb database path for zero-latency IP->TZ lookup
+    geoip_db_path: Path | None = Field(default=None)
+    # Online fallback template for IP->TZ resolution (supports '{ip}' placeholder)
+    ip_tz_api_url: str = Field(default="https://ipwho.is/{ip}")
+    ip_tz_timeout_seconds: float = Field(default=2.5, ge=0.5, le=10.0)
 
     # Optional support/donation text (kept out of source code)
     donation_url: str | None = Field(default=None)
@@ -60,7 +71,7 @@ class Settings(BaseSettings):
         ZoneInfo(value)
         return value
 
-    @field_validator("webapp_url", "donation_url", "donation_bank_details", mode="before")
+    @field_validator("webapp_url", "donation_url", "donation_bank_details", "geoip_db_path", mode="before")
     @classmethod
     def empty_str_to_none(cls, value: str | None) -> str | None:
         if isinstance(value, str) and not value.strip():

@@ -16,6 +16,8 @@ dependencies = [
     "pydantic-settings>=2.7",
     "rapidfuzz>=3.10",
     "tzdata>=2025.1",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.34",
 ]
 
 [project.optional-dependencies]
