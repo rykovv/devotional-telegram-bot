@@ -1,0 +1,20 @@
+# Automatic Let's Encrypt HTTPS reverse proxy for the Telegram Mini App.
+# Set WEBAPP_DOMAIN in .env to either your custom domain (e.g. bot.yourdomain.org)
+# OR a free zero-cost hostname pointing to your server IP:
+#   - DuckDNS:  yourbot.duckdns.org
+#   - sslip.io: <your-server-ip>.sslip.io (e.g. 203-0-113-10.sslip.io)
+
+{$WEBAPP_DOMAIN} {
+    encode gzip zstd
+
+    reverse_proxy bot:8080 {
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy strict-origin-when-cross-origin
+    }
+}

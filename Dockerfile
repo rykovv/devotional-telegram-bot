@@ -23,4 +23,6 @@ COPY files ./files
 RUN chown -R app:app /app
 USER app
 
+EXPOSE 8080
+
 CMD ["python", "-m", "devotional_bot.main"]
