@@ -1,4 +1,4 @@
-FROM python:3.15-slim AS base
+FROM python:3.15-alpine AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -7,8 +7,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Create non-root user
-RUN groupadd --system app && useradd --system --gid app app
+# Create non-root user (Alpine busybox syntax)
+RUN addgroup -S app && adduser -S -G app app
 
 # Install dependencies first for optimal Docker layer caching
 COPY pyproject.toml README.md ./
