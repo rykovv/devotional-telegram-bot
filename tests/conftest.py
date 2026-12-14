@@ -18,6 +18,7 @@ from devotional_bot.db.models import Base
 @pytest.fixture
 def test_settings() -> Settings:
     return Settings(
+        _env_file=None,  # type: ignore[call-arg]
         bot_token="1234567890:TEST_TOKEN_FOR_AUTOMATED_TESTS_ONLY",
         admin_chat_id=999999,
         database_url="sqlite+aiosqlite:///:memory:",

@@ -45,42 +45,49 @@ async def _serve_all() -> None:
     uvicorn_server: uvicorn.Server | None = None
     uvicorn_task: asyncio.Task[None] | None = None
 
-    async with application:
-        await application.start()
-        assert application.updater is not None
-        await application.updater.start_polling(drop_pending_updates=False)
-        logger.info("Telegram bot polling started.")
+    try:
+        async with application:
+            if application.post_init is not None:
+                await application.post_init(application)
 
-        if app_settings.webapp_enabled:
-            fastapi_app = create_webapp(container)
-            uv_config = uvicorn.Config(
-                fastapi_app,
-                host=app_settings.webapp_host,
-                port=app_settings.webapp_port,
-                log_level=app_settings.log_level.lower(),
-                proxy_headers=True,
-                forwarded_allow_ips="*",
-            )
-            uvicorn_server = uvicorn.Server(uv_config)
-            uvicorn_task = asyncio.create_task(uvicorn_server.serve(), name="webapp_server")
-            logger.info(
-                "Telegram Mini App server listening on http://%s:%d/app",
-                app_settings.webapp_host,
-                app_settings.webapp_port,
-            )
+            await application.start()
+            assert application.updater is not None
+            await application.updater.start_polling(drop_pending_updates=False)
+            logger.info("Telegram bot polling started.")
 
-        try:
-            await stop_event.wait()
-        except (KeyboardInterrupt, asyncio.CancelledError):
-            pass
-        finally:
-            if uvicorn_server is not None:
-                uvicorn_server.should_exit = True
-            if uvicorn_task is not None:
-                await uvicorn_task
-            await application.updater.stop()
-            await application.stop()
-            logger.info("Shutdown complete.")
+            if app_settings.webapp_enabled:
+                fastapi_app = create_webapp(container)
+                uv_config = uvicorn.Config(
+                    fastapi_app,
+                    host=app_settings.webapp_host,
+                    port=app_settings.webapp_port,
+                    log_level=app_settings.log_level.lower(),
+                    proxy_headers=True,
+                    forwarded_allow_ips="*",
+                )
+                uvicorn_server = uvicorn.Server(uv_config)
+                uvicorn_task = asyncio.create_task(uvicorn_server.serve(), name="webapp_server")
+                logger.info(
+                    "Telegram Mini App server listening on http://%s:%d/app",
+                    app_settings.webapp_host,
+                    app_settings.webapp_port,
+                )
+
+            try:
+                await stop_event.wait()
+            except (KeyboardInterrupt, asyncio.CancelledError):
+                pass
+            finally:
+                if uvicorn_server is not None:
+                    uvicorn_server.should_exit = True
+                if uvicorn_task is not None:
+                    await uvicorn_task
+                await application.updater.stop()
+                await application.stop()
+    finally:
+        if application.post_shutdown is not None:
+            await application.post_shutdown(application)
+        logger.info("Shutdown complete.")
 
 
 def run() -> None:

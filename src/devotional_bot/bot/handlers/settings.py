@@ -119,7 +119,11 @@ async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
         await update.effective_message.reply_text(
             text,
             parse_mode=ParseMode.HTML,
-            reply_markup=build_regions_keyboard(flow="onboard", show_back=False),
+            reply_markup=build_regions_keyboard(
+                flow="onboard",
+                show_back=False,
+                webapp_url=container.settings.webapp_url,
+            ),
         )
         return
 

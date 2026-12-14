@@ -97,8 +97,18 @@ def build_regions_keyboard(
     *,
     flow: str,
     show_back: bool = False,
+    webapp_url: str | None = None,
 ) -> InlineKeyboardMarkup:
     rows: list[list[InlineKeyboardButton]] = []
+    if webapp_url:
+        rows.append(
+            [
+                InlineKeyboardButton(
+                    "🌐 Configurar en Mini App (detección automática)",
+                    web_app=WebAppInfo(url=webapp_url),
+                )
+            ]
+        )
     for region_key, (label, _) in REGIONS.items():
         rows.append(
             [
