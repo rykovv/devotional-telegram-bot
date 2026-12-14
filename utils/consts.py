@@ -19,10 +19,11 @@ DEVOTIONALS_KEYBOARD = [
     ['Devocional: ¡Maranata: El Señor Viene!'],
     ['Devocional: A Fin de Conocerle'],
     ['Libro: El Conflicto de los Siglos'],
-    ['Promesas: 365 Promesas para Cada Día']
+    ['Promesas: 365 Promesas para Cada Día'],
+    ['Consejos: 365 Consejos para Cada Día']
     #['Estudio: El Conflicto de los Siglos'] # still in development
 ]
-DEVOTIONALS_RE_PATTERN = '^(Devocional: ¡Maranata: El Señor Viene!|Devocional: A Fin de Conocerle|Libro: El Conflicto de los Siglos|Promesas: 365 Promesas para Cada Día)$'
+DEVOTIONALS_RE_PATTERN = '^(Devocional: ¡Maranata: El Señor Viene!|Devocional: A Fin de Conocerle|Libro: El Conflicto de los Siglos|Promesas: 365 Promesas para Cada Día|Consejos: 365 Consejos para Cada Día)$'
 #DEVOTIONALS_RE_PATTERN = '^(Devocional: ¡Maranata: El Señor Viene!|Devocional: A Fin de Conocerle|Libro: El Conflicto de los Siglos|Estudio: El Conflicto de los Siglos)$' #Estudio: El Conflicto de los Siglos
 ### Pick up hours for sending devotional
 HOUR_KEYBOARD = [['12pm', '1am', '2am', '3am'], ['4am', '5am', '6am', '7am'], ['8am', '9am', '10am', '11am'],
@@ -70,9 +71,14 @@ MATERIAL_TYPES = {
     'Devocional: ¡Maranata: El Señor Viene!': 'Devotional',
     'Devocional: A Fin de Conocerle'        : 'Devotional',
     'Libro: El Conflicto de los Siglos'     : 'Book',
-    'Promesas: 365 Promesas para Cada Día'  : 'Promise'
+    'Promesas: 365 Promesas para Cada Día'  : 'Promise',
+    'Consejos: 365 Consejos para Cada Día'  : 'Counsel'
     #'Estudio: El Conflicto de los Siglos'   : 'Study' # still in development
 }
+LIST_OF_DEVOTIONALS = [
+    'Devocional: ¡Maranata: El Señor Viene!',
+    'Devocional: A Fin de Conocerle',
+]
 
 ## Dictionary with books acronyms in Spanish
 BOOKS_ACRONYMS_LUT = {
@@ -163,3 +169,6 @@ QUIZ_CHAPTER_PONDERATION = .7
 QUIZ_INDEPEPENDENT_DAY = 999
 ### Acceptable independent quiz specifires
 QUIZ_SPECIFIERS = ['dia', 'capitulo', 'día', 'capítulo']
+
+### Exception messages that trigger users and their subscriptions to be removed.
+USER_DEACTIVATING_EXCEPTIONS = ['Forbidden: user is deactivated', 'Forbidden: bot was blocked by the user']

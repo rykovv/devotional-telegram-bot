@@ -4,6 +4,7 @@ from db.study import Study
 from db.question import Question
 from db.bible import Bible
 from db.promise import Promise
+from db.counsel import Counsel
 
 from db.base import Session, engine, Base
 import json
@@ -26,6 +27,7 @@ CS_STUDY_FILE = f'{config["content"]["folder"]}/json/es_CS_study.json'
 CS_QUIZ_FILE = f'{config["content"]["folder"]}/json/es_CS_quiz.json'
 BIBLE_FILE = f'{config["content"]["folder"]}/json/es_rvr.json'
 PROMISES_FILE = f'{config["content"]["folder"]}/json/es_365_promises.json'
+COUNSELS_FILE = f'{config["content"]["folder"]}/json/es_365_counsels.json'
 
 def populate_devotional_maranatha():
     session = Session()
@@ -59,33 +61,32 @@ def populate_devotional_maranatha():
 
 def populate_devotional_that_i_may_know_him():
     session = Session()
-    # TODO: Uncomment if clause when the devotional links are complete
-    # if session.query(Devotional).filter(Devotional.name == 'A Fin de Conocerle').count() != consts.AFC_DAYS_COUNT:
-    devotionals = []
+    if session.query(Devotional).filter(Devotional.name == 'A Fin de Conocerle').count() != consts.AFC_DAYS_COUNT:
+        devotionals = []
 
-    with open(AFC_FILE, 'rb') as fp:
-        devotionals = json.load(fp)
+        with open(AFC_FILE, 'rb') as fp:
+            devotionals = json.load(fp)
 
-    for i, devotional in enumerate(devotionals):
-        session.add(
-            Devotional(
-                name='A Fin de Conocerle', \
-                title_date=devotional['title_date'], \
-                title=devotional['title'], \
-                date=devotional['date'], \
-                month=devotional['month'], \
-                day=devotional['day'], \
-                verse=devotional['verse'], \
-                paragraphs_count=devotional['paragraphs_count'], \
-                paragraphs=devotional['paragraphs'], \
-                urls=devotional['urls'], \
-                telegram_file_ids=devotional['telegram_file_ids'], \
-                year_day=i+1
+        for i, devotional in enumerate(devotionals):
+            session.add(
+                Devotional(
+                    name='A Fin de Conocerle', \
+                    title_date=devotional['title_date'], \
+                    title=devotional['title'], \
+                    date=devotional['date'], \
+                    month=devotional['month'], \
+                    day=devotional['day'], \
+                    verse=devotional['verse'], \
+                    paragraphs_count=devotional['paragraphs_count'], \
+                    paragraphs=devotional['paragraphs'], \
+                    urls=devotional['urls'], \
+                    telegram_file_ids=devotional['telegram_file_ids'], \
+                    year_day=i+1
+                )
             )
-        )
-        session.commit()
-    # else:
-    #     logger.info('[DEVOTIONAL] A Fin de Conocerle devotional is aready in the db.')
+            session.commit()
+    else:
+        logger.info('[DEVOTIONAL] A Fin de Conocerle devotional is aready in the db.')
     session.close()
 
 def populate_book_great_controversy():
@@ -216,12 +217,35 @@ def populate_promises():
                 Promise(
                     original_order=promise['original_order'],
                     random_order=promise['random_order'],
-                    verse_bible_reference=promise['verse_bible_reference'].lower()
+                    verse_bible_reference=promise['verse_bible_reference']
                 )
             )
         session.commit()
     else:
         logger.info('[PROMISES] 365 Daily Promises is aready in the db.')
+    session.close()
+
+
+def populate_counsels():
+    session = Session()
+    if session.query(Counsel).count() == 0:
+        counsels = []
+
+        with open(COUNSELS_FILE, 'rb') as fp:
+            counsels = json.load(fp)
+
+        for counsel in counsels:
+            session.add(
+                Counsel(
+                    original_order=counsel['original_order'],
+                    random_order=counsel['random_order'],
+                    counsel=counsel['counsel'],
+                    reference=counsel['reference']
+                )
+            )
+        session.commit()
+    else:
+        logger.info('[COUNSELS] 365 Daily Counsels is aready in the db.')
     session.close()
 
 
@@ -232,3 +256,4 @@ populate_great_controversy_study_questions()
 populate_devotional_that_i_may_know_him()
 populate_bible()
 populate_promises()
+populate_counsels()

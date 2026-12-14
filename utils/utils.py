@@ -7,7 +7,7 @@ import logging
 import utils.consts as consts
 
 from fuzzywuzzy import fuzz
-import utils.consts as consts
+import pytz
 
 config = ConfigParser()
 config.read(consts.CONFIG_FILE_NAME)
@@ -130,3 +130,18 @@ def parse_bible_reference(verse_bible_reference : str):
         return None
 
     return book, chapter, verses
+
+def is_dst(datetime: dt.datetime, timezone: str) -> bool:
+    """ Function that checks if dst is in effect for datetime in timezone.
+
+    Args:
+        datetime (dt.datetime): datetime to be localized in timezone
+        timezone (str): timezone to check dst in
+
+    Returns:
+        bool: True if dst is in effect.
+    """
+    # get timezone object and localize dt to that timezone
+    datetime_in_timezone = pytz.timezone(timezone).localize(datetime)
+    
+    return datetime_in_timezone.dst() != dt.timedelta(0,0)

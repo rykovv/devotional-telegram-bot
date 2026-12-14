@@ -1,3 +1,5 @@
+import traceback
+
 from utils.utils import days_since_epoch, extract_material_name
 from db.question import Question
 from sqlalchemy.sql.sqltypes import Boolean
@@ -12,14 +14,19 @@ import actors.actuary as actuary
 
 import utils.buffer as buffer
 import utils.consts as consts
+from utils.utils import get_send_month_day, get_logger
 
+logger = get_logger()
 
 def fetch_subscriber(id) -> Subscriber:
     session = Session()
     subscriber = session.query(Subscriber).get(id)
-    session.close()
-
     return subscriber
+
+def subscriber_exists(id) -> bool:
+    session = Session()
+    subscriber = session.query(Subscriber).get(id)
+    return subscriber != None
 
 def fetch_question(subscriber_id, questions_range, question_range_index) -> Question:
     session = Session()
@@ -30,51 +37,71 @@ def fetch_question(subscriber_id, questions_range, question_range_index) -> Ques
             Question.chapter_number == buffer.quizzes[subscriber_id].chapter,
             Question.number == questions_range[question_range_index]) \
         .all()[0]
-    session.close()
     return question
 
-def process_send_exception(exception, subscription) -> str:
-    if str(exception) == 'Forbidden: bot was blocked by the user':
-        session = Session()
-        subscriber = session.query(Subscriber).get(subscription.subscriber_id)
-        session.close()
-        subscription.delete()
-        subscriber.delete()
-        actuary.add_unsubscribed()
+def fetch_study_subscriptions(user_id):
+    session = Session()
+    study_subscriptions = session \
+        .query(Subscription) \
+        .filter(
+            Subscription.subscriber_id == user_id,
+            Subscription.title.ilike(f'Estudio%')) \
+        .all()
+    return study_subscriptions
 
-        return 'Subscriber and subscription were deleted.'
-    return 'No action taken at exception.'
+# Processes exception by exception message, provides a short report
+#   on action taken and boolean if the send loop done for the subscription
+def process_send_exception(exception, subscription, session):
+    if str(exception) in consts.USER_DEACTIVATING_EXCEPTIONS:
+        ret_str = 'Subscriber and subscription were deleted.'
+        try:
+            subscriber = session.query(Subscriber).get(subscription.subscriber_id)
+            session.delete(subscription)
+            session.delete(subscriber)
+            session.commit()
+            actuary.add_unsubscribed()
+            logger.info(f'Subscription and subscriber deleted: id {subscription.id}, subscriber_id {subscription.subscriber_id}, title {subscription.title}')
+        except Exception as e:
+            tb = ''.join(traceback.format_exception(None, e, e.__traceback__))
+            logger.error(f'Entered exception handler in "helpers.process_send_exception" with following traceback:\n{tb}')
+            ret_str = f'Tried to delete subscription and subscriber, but something went wrong: {e}'
+
+        return ret_str, True
+    return 'No action taken at exception.', False
 
 
 def subscriptions_count(sid) -> int:
     session = Session()
     count = session.query(Subscription).filter(Subscription.subscriber_id == sid).count()
-    session.close()
     return count
 
 
 def persist_buffer(userid) -> None:
+    session = Session()
     if userid in buffer.subscribers:
-        buffer.subscribers[userid].persist()
-        actuary.set_last_registered()
+        session.add(buffer.subscribers[userid])
+        session.commit()
+        actuary.set_last_registered(epoch=buffer.subscribers[userid].creation_utc)
     if userid in buffer.subscriptions:
-        buffer.subscriptions[userid].persist()
-        actuary.set_last_subscribed()
+        session.add(buffer.subscriptions[userid])
+        session.commit()
+        actuary.set_last_subscribed(epoch=buffer.subscriptions[userid].creation_utc)
 
 
 def clean_db(userid) -> None:
+    session = Session()
     if userid in buffer.subscriptions:
-        buffer.subscriptions[userid].delete()
-    if userid in buffer.subscribers:
-        buffer.subscribers[userid].delete()
-
-# this function may be useful when a fast sudden subscriber deletion may take place
-#   and sqlalchemy lazy loading would not have enough time to load all relationships  
-def delete_subscriber(subscriber_id: int):
-    with Session() as session:
-        subscriber = session.query(Subscriber).get(subscriber_id)
-        session.delete(subscriber)
+        session.delete(buffer.subscriptions[userid])
         session.commit()
+    if userid in buffer.subscribers:
+        session.delete(buffer.subscribers[userid])
+        session.commit()
+
+def delete_subscriber(subscriber_id: int):
+    session = Session()
+    subscriber = session.query(Subscriber).get(subscriber_id)
+    session.delete(subscriber)
+    session.commit()
 
 
 def print_subscription(subscription: Subscription, skipped: Boolean = False) -> str:
@@ -87,6 +114,8 @@ def print_subscription(subscription: Subscription, skipped: Boolean = False) -> 
         item = 'estudio'
     elif material_type == 'Promise':
         item = 'promesa'
+    elif material_type == 'Counsel':
+        item = 'consejo'
     if skipped:
         return f'{subscription.title}, 1 {item} cada día a la(s) {subscription.preferred_time_local} PST del día anterior.'
     else:
@@ -124,20 +153,6 @@ def average_study_knowledge(subscriber_id: int):
         .query(func.avg(Quiz.knowledge)) \
         .filter(
             Quiz.subscription_id == buffer.quizzes[subscriber_id].subscription_id).scalar()
-    # average_by_chapter = session \
-    #     .query(func.avg(Quiz.knowledge)) \
-    #     .filter(
-    #         Quiz.subscription_id == buffer.quizzes[subscriber_id].subscription_id, 
-    #         Quiz.chapter_quiz == True).scalar()
-    session.close()
-    # print(average_by_chapter, average_by_day, type(average_by_day))
-
-    # if average_by_chapter == None:
-    #     print(f'by_day : {average_by_day}, by_chapter : {average_by_chapter}, total : {average_by_day*consts.QUIZ_DAY_PONDERATION}')
-    #     return average_by_day
-    # else:
-    #     print(f'by_day : {average_by_day}, by_chapter : {average_by_chapter}, total : {average_by_day*consts.QUIZ_DAY_PONDERATION + average_by_chapter*consts.QUIZ_CHAPTER_PONDERATION}')
-    #     return (average_by_day*consts.QUIZ_DAY_PONDERATION + average_by_chapter*consts.QUIZ_CHAPTER_PONDERATION)
     return average_by_day
 
 
@@ -145,10 +160,9 @@ def chapter_questions_count(study: Study, chapter_number: int = None) -> int:
     session = Session()
     count = session.query(Question) \
         .filter(
-            Question.book_name == study.book_name, 
+            Question.book_name == study.book_name,
             Question.chapter_number == (study.chapter_number if chapter_number == None else chapter_number)) \
         .count()
-    session.close()
     return count
 
 def study_days_in_chapter(subscription: Subscription) -> int:
@@ -156,17 +170,15 @@ def study_days_in_chapter(subscription: Subscription) -> int:
     study = session \
         .query(Study) \
         .filter( \
-            Study.book_name == extract_material_name(subscription.title), 
+            Study.book_name == extract_material_name(subscription.title),
             Study.day == days_since_epoch(subscription.creation_utc)+1) \
         .all()[0]
     days_in_chapter = session \
         .query(Study) \
         .filter(
-            Study.book_name == extract_material_name(subscription.title), 
+            Study.book_name == extract_material_name(subscription.title),
             Study.chapter_number==study.chapter_number) \
         .count()
-    session.close()
-
     return days_in_chapter
 
 
@@ -180,7 +192,6 @@ def most_recent_quiz(subscription: Subscription) -> Quiz:
             Quiz.completion_utc.desc()) \
         .limit(1) \
         .all()
-    session.close()
     return mrq[0] if len(mrq) == 1 else None
 
 
@@ -194,10 +205,20 @@ def chapter_quiz_ready(subscription: Subscription) -> bool:
 def persisted_subscription(subscription: Subscription) -> bool:
     session = Session()
     ret = session.query(Subscription).filter(Subscription.id == subscription.id).all()
-    session.close()
     return len(ret) == 1
 
 def get_study_subscription_by_acronym(study_subscriptions: list[Subscription], acronym: str) -> Subscription:
     study = filter(lambda s: s.title == f'Estudio: {consts.BOOKS_ACRONYMS_LUT[acronym.upper()]}', study_subscriptions)
     study = list(study)
     return study[0] if len(study) == 1 else None
+
+
+def check_send_date(subscription : Subscription, month : int, day : int) -> dict:
+    if month != None and day != None:
+        return {'month': month, 'day': day}
+
+    # 5am- UTC is 10pm PST previous day. When skipped_timezone, should send next day
+    if subscription.preferred_time_utc == '5am-' and fetch_subscriber(subscription.subscriber_id).skipped_timezone():
+        return get_send_month_day(subscription.preferred_time_utc, skipped=True)
+    else:
+        return get_send_month_day(subscription.preferred_time_utc)

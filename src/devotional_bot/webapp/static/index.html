@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Una Mirada de Fe y Esperanza — Menú</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/app/static/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <div class="logo-wrap">
+        <img src="/app/logo" alt="Una Mirada de Fe y Esperanza" class="brand-logo" />
+      </div>
+      <div class="hero-badge">Una Mirada de Fe y Esperanza</div>
+      <h1 id="greeting">Menú de Suscripciones</h1>
+      <p class="subtitle">Sus lecturas diarias, ajustadas automáticamente a su horario local.</p>
+    </header>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <div id="loading" class="card center">
+      <div class="spinner"></div>
+      <p class="muted">Cargando sus preferencias...</p>
+    </div>
+
+    <div id="content" class="hidden">
+      <!-- Compact Automatic IP Timezone Bar -->
+      <section class="card tz-compact" id="tz-section">
+        <div class="tz-bar">
+          <div class="tz-info">
+            <span class="tz-globe">🌍</span>
+            <div>
+              <div id="tz-current-label" class="tz-label">Detectando zona horaria...</div>
+              <div id="tz-source-note" class="tz-note">Detección automática por IP (DST incluido)</div>
+            </div>
+          </div>
+          <button id="btn-toggle-tz-edit" class="btn-link" type="button">Cambiar</button>
+        </div>
+
+        <div id="tz-override-panel" class="tz-override hidden">
+          <select id="tz-select" class="select"></select>
+          <div class="tz-override-actions">
+            <button id="btn-reset-ip-tz" class="btn btn-secondary btn-sm" type="button">
+              🌐 Volver a detección automática
+            </button>
+            <button id="btn-close-tz-edit" class="btn-link" type="button">Cerrar</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Active Subscriptions -->
+      <section class="card">
+        <div class="section-header">
+          <h2>📖 Mis suscripciones</h2>
+          <span id="subs-count" class="pill">0</span>
+        </div>
+        <div id="subs-list" class="stack"></div>
+      </section>
+
+      <!-- Add New Subscription Catalog -->
+      <section class="card">
+        <div class="section-header">
+          <h2>➕ Añadir suscripción</h2>
+        </div>
+
+        <div id="new-hour-row" class="hour-picker-row">
+          <label class="field-label" for="new-sub-hour">Hora de entrega diaria:</label>
+          <select id="new-sub-hour" class="select"></select>
+        </div>
+
+        <div id="catalog-list" class="catalog-grid"></div>
+      </section>
+
+      <!-- Danger Zone -->
+      <section id="danger-section" class="card danger-card hidden">
+        <h2>🗑️ Baja completa</h2>
+        <p class="muted">Elimina todas sus suscripciones y datos guardados del bot.</p>
+        <button id="btn-unsub-all" class="btn btn-danger" type="button">
+          Darme de baja de todo
+        </button>
+      </section>
+    </div>
+  </main>
+
+  <script src="/app/static/app.js"></script>
+</body>
+</html>

@@ -1,8 +1,6 @@
 import random
 from configparser import ConfigParser
 
-from sqlalchemy.orm import session
-
 from db.base import Session
 import re
 
@@ -32,8 +30,8 @@ import db.populate
 import actors.composer as composer
 
 from utils.utils import (
-    get_epoch, 
-    utc_offset_to_int, 
+    get_epoch,
+    utc_offset_to_int,
     epoch_to_date,
     get_logger,
     is_admin,
@@ -41,20 +39,23 @@ from utils.utils import (
 )
 from utils.helpers import (
     fetch_subscriber,
+    subscriber_exists,
+    fetch_study_subscriptions,
     persist_buffer,
-    clean_db,
+    delete_subscriber,
     print_subscription,
     prepare_subscriptions_reply,
-    persisted_subscription,
     prepare_studies_reply,
-    delete_subscriber,
-    get_study_subscription_by_acronym
+    persisted_subscription,
+    get_study_subscription_by_acronym,
 )
 
 import actors.scheduler as scheduler
 import actors.sender as sender
 import actors.actuary as actuary
 import actors.quizzer as quizzer
+import actors.doctor as doctor
+import actors.tzkeeper as tzkeeper
 
 
 # Setup the config
@@ -302,7 +303,9 @@ def time_zone(update: Update, context: CallbackContext) -> int:
     buffer.subscribers[user.id].time_zone = tf.timezone_at(lat=user_location.latitude, lng=user_location.longitude)
     logger.info(f'User {user.first_name} time zone is {buffer.subscribers[user.id].time_zone}')
     
+    # get time in server's timezone
     now_utc = pytz.utc.localize(datetime.datetime.utcnow())
+    # get current user datetime based on server's datetime and user's timezone
     now_user = now_utc.astimezone(pytz.timezone(buffer.subscribers[user.id].time_zone))
     
     buffer.add_subscription(Subscription(subscriber_id=user.id, utc_offset=utc_offset_to_int(now_user.isoformat()[-6:]), creation_utc=get_epoch()))
@@ -626,6 +629,7 @@ def change_preferred_time(update: Update, context: CallbackContext) -> int:
 
     return CHANGE
 
+
 def change_devotional(update: Update, context: CallbackContext) -> int:
     user = update.message.from_user
 
@@ -874,7 +878,7 @@ def material_unsubscription_confirmation(update: Update, context: CallbackContex
     if update.message.text == 'Sí':
         removed_canceled = 'cancelada'
         if persisted_subscription(buffer.subscriptions[user.id]):
-            buffer.subscriptions[user.id].delete()
+            buffer.subscriptions[user.id].delete(Session())
             removed_canceled = 'eliminada'
         update.message.reply_text(
             f'De acuerdo. Su suscripción ha sido {removed_canceled}.\n\n'
@@ -893,8 +897,8 @@ def material_unsubscription_confirmation(update: Update, context: CallbackContex
 
 def get_statistics(update: Update, context: CallbackContext) -> int:
     user = update.message.from_user
-    subscriber = fetch_subscriber(user.id)
-    if subscriber != None:
+    
+    if subscriber_exists(user.id):
         by_devotional = ''
         sbd = actuary.subscriptions_by_material()
         stats = actuary.statistics()
@@ -931,9 +935,13 @@ def get_admin_statistics(update: Update, context: CallbackContext) -> int:
             f'Sin ubicación : {actuary.geo_skipped()}\n'
             f'Enviado : {stats.sent}\n'
             f'Cuestionarios: {stats.quizzes}\n'
+            f'Biblia: {stats.bible_queries}\n'
+            f'Versículo profético: {stats.prophetic_queries}\n'
             f'Dieron de baja : {stats.unsubscribed}\n'
             f'Último registrado : {epoch_to_date(stats.last_registered)}\n'
-            f'Último suscrito : {epoch_to_date(stats.last_subscribed)}',
+            f'Último suscrito : {epoch_to_date(stats.last_subscribed)}\n'
+            f'Último enviado : {sender.last_send_ts}\n'
+            f'Último doctor check : {doctor.last_health_check}',
             reply_markup=ReplyKeyboardRemove()
         )
     else:
@@ -980,14 +988,7 @@ def contact(update: Update, context: CallbackContext) -> int:
 def select_study_quiz(update: Update, context: CallbackContext) -> int:
     user = update.message.from_user
 
-    session = Session()
-    study_subscriptions = session \
-        .query(Subscription) \
-        .filter(
-            Subscription.subscriber_id == user.id,
-            Subscription.title.ilike(f'Estudio%')) \
-        .all()
-    session.close()
+    study_subscriptions = fetch_study_subscriptions(user.id)
 
     # Possible input: 
     #   /cuestionario CS día 1
@@ -1046,14 +1047,7 @@ def select_study_quiz(update: Update, context: CallbackContext) -> int:
 def process_study_quiz_select(update: Update, context: CallbackContext) -> int:
     user = update.message.from_user
 
-    session = Session()
-    study_subscriptions = session \
-        .query(Subscription) \
-        .filter(
-            Subscription.subscriber_id == user.id,
-            Subscription.title.ilike(f'Estudio%')) \
-        .all()
-    session.close()
+    study_subscriptions = fetch_study_subscriptions(user.id)
 
     if not re.match(consts.STUDY_SELECT_PATTERN, update.message.text):
         studies_str, studies_kb = prepare_studies_reply(study_subscriptions)
@@ -1119,6 +1113,8 @@ def get_prophetic_verse(update: Update, context: CallbackContext) -> int:
         ret_content,
         reply_markup=ReplyKeyboardRemove()
     )
+
+    actuary.add_prophetic_query()
     
     return ConversationHandler.END
 
@@ -1139,6 +1135,8 @@ def get_bible(update: Update, context: CallbackContext) -> int:
         parse_mode='html',
         reply_markup=ReplyKeyboardRemove()
     )
+
+    actuary.add_bible_query()
     
     return ConversationHandler.END
 
@@ -1151,7 +1149,7 @@ def get_support(update: Update, context: CallbackContext) -> int:
         'crear el contenido y mejorar los servicios.\n\n'
         '<a href="https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=SLAQPDWEPKMLJ&source=url">Hacer una donación</a>\n\n'
         'Alternativamente puede usar los siguinetes datos para hacer un giro:\n\n'
-        'Wells Fargo Bank\n'
+        'Nombre del Banco: Wells Fargo Bank\n'
         'Número de cuenta: 5745050020\n'
         'Ruta: 121000248\n'
         'SWIFT (para envíos en dólares): WFBIUS6S\n'
@@ -1163,11 +1161,26 @@ def get_support(update: Update, context: CallbackContext) -> int:
     )
 
     return ConversationHandler.END
+
+def get_admin_options(update: Update, context: CallbackContext) -> int:
+    user = update.message.from_user
+    if is_admin(user.id):
+        update.message.reply_text(
+            '/admin_recuento - Estadísticas avanzadas\n'
+            '/admin_mensaje <mensaje> - Mensaje a todos usuarios registrados.\n'
+            '  \'#\' reemplazado con \'\\n\'\n'
+            '  \' - \' reemplazado con \'\\n - \'\n'
+            '/admin_rafaga <mes>-<día> - Reenviar las suscripciones de la fecha indicada a todos los usuarios.',
+            reply_markup=ReplyKeyboardRemove()
+        )
+
+    return ConversationHandler.END
         
 # TODO: Add Friday sunset times (SunTime library - pip3 install suntime)
 # TODO: Add weekly inspirational verses
 # TODO: Add 365 daily counsels from Ellen G. White
 # TODO: Fix scheduler to fit summer and winter time change
+# TODO: Fix /admin_rafaga to send subscriptions with the time prior to the execution
 
 def main() -> None:
     """Run the bot."""
@@ -1194,6 +1207,7 @@ def main() -> None:
             CommandHandler('versiculo', get_prophetic_verse),
             CommandHandler('biblia', get_bible, pass_args=True),
             CommandHandler('apoyar', get_support),
+            CommandHandler('admin', get_admin_options),
         ],
         states={
             START_FIRST_SUBSCRIPTION: [MessageHandler(Filters.text & ~Filters.command, start_first_subscription)],
@@ -1231,8 +1245,13 @@ def main() -> None:
     # Start the Bot
     updater.start_polling()
 
-    # Start running scheduler in background 
-    scheduler.run(sender.send)
+    # Start running scheduler in background
+    tasks = [
+        {'fn': sender.send,            'interval_hours': 1, 'at': ':00', 'test_seconds': 30},
+        {'fn': doctor.health_check,     'interval_minutes': 5,            'test_seconds': 40},
+        {'fn': tzkeeper.update_offsets, 'interval_hours': 1, 'at': ':30', 'test_seconds': 60},
+    ]
+    scheduler.run(tasks)
     
     # Run the bot until you press Ctrl-C or the process receives SIGINT,
     # SIGTERM or SIGABRT. This should be used most of the time, since

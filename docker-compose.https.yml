@@ -1,0 +1,27 @@
+# Production HTTPS overlay using Caddy (automatic Let's Encrypt TLS).
+# Usage:
+#   1. Set WEBAPP_DOMAIN=yourbot.duckdns.org (or <server-ip>.sslip.io) and
+#      WEBAPP_URL=https://yourbot.duckdns.org/app in .env
+#   2. Ensure ports 80 and 443 are open on your server firewall
+#   3. Run: docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      WEBAPP_DOMAIN: ${WEBAPP_DOMAIN:?WEBAPP_DOMAIN must be set in .env for HTTPS}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - bot
+
+volumes:
+  caddy_data:
+  caddy_config:

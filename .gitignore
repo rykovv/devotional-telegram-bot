@@ -1,4 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
 env/
-.vscode/
+.venv/
+venv/
+
+# Secrets & local config
+.env
+.env.*
+!.env.example
 config.ini
-**/__pycache__/
+
+# IDE / tools
+.vscode/
+.idea/
+*.srctrl*
+
+# Local DB data & backups
+postgres/
+*_bup.json
+*.sqlite3
+*.db
