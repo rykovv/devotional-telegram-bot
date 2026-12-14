@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from datetime import timedelta
 
+import httpx
 from telegram.ext import (
     AIORateLimiter,
     Application,
@@ -14,6 +15,7 @@ from telegram.ext import (
     MessageHandler,
     filters,
 )
+from telegram.request import HTTPXRequest
 
 from devotional_bot.bot.container import CONTAINER_KEY, AppContainer, get_container
 from devotional_bot.bot.handlers import admin, bible, info, quiz, settings
@@ -64,6 +66,21 @@ async def _post_shutdown(application: Application) -> None:
         await container.close()
 
 
+def _build_httpx_request(
+    app_settings: Settings, *, read_timeout: float | None = None
+) -> HTTPXRequest:
+    httpx_kwargs: dict[str, object] = {}
+    if app_settings.telegram_force_ipv4 and not app_settings.telegram_proxy_url:
+        httpx_kwargs["transport"] = httpx.AsyncHTTPTransport(local_address="0.0.0.0")
+    return HTTPXRequest(
+        connect_timeout=app_settings.telegram_connect_timeout,
+        read_timeout=read_timeout or app_settings.telegram_read_timeout,
+        write_timeout=app_settings.telegram_write_timeout,
+        proxy=app_settings.telegram_proxy_url,
+        httpx_kwargs=httpx_kwargs or None,
+    )
+
+
 def build_application(app_settings: Settings) -> Application:
     """Construct and wire the complete PTB v22 Application (no side effects until run)."""
     engine = create_engine_from_url(app_settings.database_url)
@@ -89,6 +106,8 @@ def build_application(app_settings: Settings) -> Application:
     application = (
         Application.builder()
         .token(app_settings.bot_token)
+        .request(_build_httpx_request(app_settings))
+        .get_updates_request(_build_httpx_request(app_settings, read_timeout=30.0))
         .rate_limiter(AIORateLimiter(max_retries=3))
         .post_init(_post_init)
         .post_shutdown(_post_shutdown)

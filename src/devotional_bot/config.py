@@ -23,6 +23,11 @@ class Settings(BaseSettings):
     bot_url: str = Field(default="https://t.me/devocionales_bot")
     admin_chat_id: int = Field(..., description="Telegram user/chat ID of the bot administrator")
     support_contact: str = Field(default="@vrykov")
+    telegram_connect_timeout: float = Field(default=20.0, ge=1.0, le=120.0)
+    telegram_read_timeout: float = Field(default=20.0, ge=1.0, le=120.0)
+    telegram_write_timeout: float = Field(default=20.0, ge=1.0, le=120.0)
+    telegram_force_ipv4: bool = Field(default=True)
+    telegram_proxy_url: str | None = Field(default=None)
 
     # Database
     database_url: str = Field(
@@ -77,6 +82,7 @@ class Settings(BaseSettings):
         "donation_url",
         "donation_bank_details",
         "geoip_db_path",
+        "telegram_proxy_url",
         mode="before",
     )
     @classmethod
