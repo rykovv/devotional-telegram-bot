@@ -197,7 +197,7 @@ class Question(Base):
     number: Mapped[int] = mapped_column(Integer, nullable=False)
     question: Mapped[str] = mapped_column(String(1024), nullable=False)
     options: Mapped[list[str]] = mapped_column(JsonType, nullable=False)
-    correct_option: Mapped[str] = mapped_column(String(4), nullable=False)
+    correct_option: Mapped[str] = mapped_column(String(16), nullable=False)
     reference: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     optional: Mapped[dict[str, Any] | None] = mapped_column(JsonType, nullable=True)
 
