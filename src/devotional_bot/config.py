@@ -71,9 +71,16 @@ class Settings(BaseSettings):
         ZoneInfo(value)
         return value
 
-    @field_validator("webapp_url", "donation_url", "donation_bank_details", "geoip_db_path", mode="before")
+    @field_validator(
+        "webapp_url",
+        "webapp_dev_user_id",
+        "donation_url",
+        "donation_bank_details",
+        "geoip_db_path",
+        mode="before",
+    )
     @classmethod
-    def empty_str_to_none(cls, value: str | None) -> str | None:
+    def empty_str_to_none(cls, value: object) -> object:
         if isinstance(value, str) and not value.strip():
             return None
         return value

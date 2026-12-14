@@ -120,3 +120,22 @@ async def test_ip_resolver_handles_private_ip_and_caches_public_ip(
     assert second.time_zone == "Asia/Kolkata"
     assert second.source == "cache"
     assert calls == 1
+
+
+def test_settings_accepts_empty_optional_env_strings() -> None:
+    from devotional_bot.config import Settings
+
+    s = Settings(
+        bot_token="1234567890:TEST_TOKEN",
+        admin_chat_id=12345,
+        webapp_url="",
+        webapp_dev_user_id="",  # type: ignore[arg-type]
+        donation_url="   ",
+        donation_bank_details="",
+        geoip_db_path="",  # type: ignore[arg-type]
+    )
+    assert s.webapp_url is None
+    assert s.webapp_dev_user_id is None
+    assert s.donation_url is None
+    assert s.donation_bank_details is None
+    assert s.geoip_db_path is None
