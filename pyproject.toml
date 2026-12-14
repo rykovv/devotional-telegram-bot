@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "devotional-telegram-bot"
-version = "2.0.0"
+version = "4.0.0"
 description = "Async Telegram bot for daily Spanish devotionals, Bible readings, studies, and quizzes with universal DST support."
 readme = "README.md"
 requires-python = ">=3.12"

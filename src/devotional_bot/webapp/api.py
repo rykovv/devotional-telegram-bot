@@ -53,7 +53,7 @@ def create_webapp(
 ) -> FastAPI:
     app = FastAPI(
         title="Una Mirada de Fe y Esperanza — Telegram Mini App",
-        version="2.0.0",
+        version="4.0.0",
         docs_url="/api/docs" if container.settings.is_test else None,
         redoc_url=None,
     )
