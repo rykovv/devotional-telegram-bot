@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -101,6 +101,17 @@ def create_webapp(
             peer_host=request.client.host if request.client else None,
         )
 
+        # Auto-apply IP-detected timezone when subscriber has none configured yet
+        if (
+            subscriber is not None
+            and subscriber.time_zone is None
+            and not subscriber.timezone_skipped
+            and ip_tz.time_zone is not None
+        ):
+            subscriber = await container.subscriptions.set_timezone(
+                user.id, time_zone=ip_tz.time_zone, skipped=False
+            )
+
         tz_name = subscriber.time_zone if subscriber else None
         tz_skipped = subscriber.timezone_skipped if subscriber else False
         effective_tz = resolve_timezone(
@@ -191,6 +202,22 @@ def create_webapp(
     @app.get("/app")
     async def mini_app_index() -> FileResponse:
         return FileResponse(STATIC_DIR / "index.html")
+
+    @app.get("/app/logo")
+    async def mini_app_logo() -> Response:
+        # 1. Explicit local logo file in files/img/logo.{png,jpg,jpeg,webp,svg}
+        img_dir = container.settings.content_folder / "img"
+        for ext in ("png", "jpg", "jpeg", "webp", "svg"):
+            candidate = img_dir / f"logo.{ext}"
+            if candidate.is_file():
+                return FileResponse(candidate)
+
+        # 2. Bot's own Telegram profile photo (downloaded once at startup)
+        if container.bot_logo_bytes:
+            return Response(content=container.bot_logo_bytes, media_type="image/jpeg")
+
+        # 3. Built-in ministry emblem SVG fallback
+        return FileResponse(STATIC_DIR / "logo.svg", media_type="image/svg+xml")
 
     @app.get("/api/v1/timezone/detect")
     async def detect_timezone(request: Request) -> dict[str, object]:

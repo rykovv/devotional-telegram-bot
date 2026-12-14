@@ -10,9 +10,12 @@
 <body>
   <main class="container">
     <header class="hero">
+      <div class="logo-wrap">
+        <img src="/app/logo" alt="Una Mirada de Fe y Esperanza" class="brand-logo" />
+      </div>
       <div class="hero-badge">Una Mirada de Fe y Esperanza</div>
       <h1 id="greeting">Ajustes de Suscripciones</h1>
-      <p class="subtitle">Sus lecturas diarias, ajustadas automáticamente a su horario local y cambio de horario (DST).</p>
+      <p class="subtitle">Sus lecturas diarias, ajustadas automáticamente a su horario local.</p>
     </header>
 
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
@@ -23,46 +26,27 @@
     </div>
 
     <div id="content" class="hidden">
-      <!-- Timezone Section -->
-      <section class="card" id="tz-section">
-        <div class="section-header">
-          <h2>🌍 Zona horaria</h2>
-          <span id="tz-badge" class="pill">—</span>
+      <!-- Compact Automatic IP Timezone Bar -->
+      <section class="card tz-compact" id="tz-section">
+        <div class="tz-bar">
+          <div class="tz-info">
+            <span class="tz-globe">🌍</span>
+            <div>
+              <div id="tz-current-label" class="tz-label">Detectando zona horaria...</div>
+              <div id="tz-source-note" class="tz-note">Detección automática por IP (DST incluido)</div>
+            </div>
+          </div>
+          <button id="btn-toggle-tz-edit" class="btn-link" type="button">Cambiar</button>
         </div>
 
-        <p id="tz-summary" class="muted"></p>
-
-        <div id="ip-suggestion" class="banner hidden">
-          <div>
-            <strong>Detectada por su conexión:</strong>
-            <span id="ip-tz-label"></span>
-          </div>
-          <button id="btn-apply-ip-tz" class="btn btn-primary btn-sm" type="button">Usar esta</button>
-        </div>
-
-        <div class="tz-controls">
-          <button id="btn-detect-ip" class="btn btn-secondary" type="button">
-            🌐 Detectar automáticamente
-          </button>
-
-          <div class="search-row">
-            <input
-              id="tz-search-input"
-              type="text"
-              placeholder="Buscar ciudad o país (ej. Madrid, Bogotá, CDMX)..."
-              autocomplete="off"
-            />
-            <button id="btn-tz-search" class="btn btn-secondary btn-sm" type="button">Buscar</button>
-          </div>
-          <div id="tz-search-result" class="search-result hidden"></div>
-
-          <label class="field-label" for="tz-select">O elegir de la lista global:</label>
+        <div id="tz-override-panel" class="tz-override hidden">
           <select id="tz-select" class="select"></select>
-
-          <label class="toggle-row">
-            <input type="checkbox" id="tz-skipped-toggle" />
-            <span>Usar horario por defecto (10:00 pm Pacífico, día anterior)</span>
-          </label>
+          <div class="tz-override-actions">
+            <button id="btn-reset-ip-tz" class="btn btn-secondary btn-sm" type="button">
+              🌐 Volver a detección automática
+            </button>
+            <button id="btn-close-tz-edit" class="btn-link" type="button">Cerrar</button>
+          </div>
         </div>
       </section>
 

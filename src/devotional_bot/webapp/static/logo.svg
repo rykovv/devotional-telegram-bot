@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="Una Mirada de Fe y Esperanza">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1d4ed8"/>
+      <stop offset="55%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+  <circle cx="80" cy="80" r="76" fill="url(#sky)"/>
+  <circle cx="80" cy="80" r="72" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+  <!-- Radiant light rays -->
+  <g stroke="#fef08a" stroke-linecap="round" stroke-opacity="0.7" stroke-width="3">
+    <line x1="80" y1="22" x2="80" y2="34"/>
+    <line x1="51" y1="30" x2="57" y2="40"/>
+    <line x1="109" y1="30" x2="103" y2="40"/>
+    <line x1="34" y1="50" x2="44" y2="56"/>
+    <line x1="126" y1="50" x2="116" y2="56"/>
+  </g>
+  <!-- Rising sun -->
+  <circle cx="80" cy="68" r="20" fill="url(#sun)"/>
+  <!-- Subtle cross silhouette -->
+  <path d="M80 46 V82 M69 57 H91" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Open Bible / pages -->
+  <path d="M32 94 C48 87, 66 89, 80 98 C94 89, 112 87, 128 94 V119 C112 112, 94 114, 80 123 C66 114, 48 112, 32 119 Z"
+        fill="#ffffff" fill-opacity="0.96"/>
+  <path d="M80 98 V123" stroke="#1d4ed8" stroke-width="2.5" stroke-opacity="0.45"/>
+</svg>

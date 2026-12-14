@@ -36,20 +36,45 @@ body {
 }
 
 .hero {
-  padding: 8px 4px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 6px 8px 4px;
+}
+
+.logo-wrap {
+  width: 82px;
+  height: 82px;
+  border-radius: 20px;
+  background: #ffffff;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+  margin-bottom: 10px;
+}
+
+.brand-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .hero-badge {
   display: inline-block;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--button);
-  margin-bottom: 4px;
-  letter-spacing: 0.02em;
+  margin-bottom: 2px;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
 
 .hero h1 {
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 700;
   margin-bottom: 4px;
 }
@@ -57,6 +82,7 @@ body {
 .subtitle {
   font-size: 13px;
   color: var(--hint);
+  max-width: 340px;
 }
 
 .card {
@@ -67,6 +93,67 @@ body {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.tz-compact {
+  padding: 12px 14px;
+  gap: 10px;
+}
+
+.tz-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tz-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tz-globe {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.tz-label {
+  font-size: 14px;
+  font-weight: 600;
+  word-break: break-word;
+}
+
+.tz-note {
+  font-size: 12px;
+  color: var(--hint);
+}
+
+.tz-override {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.tz-override-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--link);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 4px 6px;
+  flex-shrink: 0;
 }
 
 .danger-card {
@@ -124,31 +211,12 @@ body {
   to { transform: rotate(360deg); }
 }
 
-.banner {
-  background: var(--secondary-bg);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 10px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-}
-
-.tz-controls,
 .stack {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.search-row {
-  display: flex;
-  gap: 8px;
-}
-
-input[type="text"],
 .select {
   width: 100%;
   padding: 10px 12px;
@@ -160,24 +228,11 @@ input[type="text"],
 }
 
 .field-label {
+  display: block;
   font-size: 12px;
   font-weight: 600;
   color: var(--hint);
-}
-
-.toggle-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13px;
-  padding-top: 4px;
-  cursor: pointer;
-}
-
-.toggle-row input {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--button);
+  margin-bottom: 6px;
 }
 
 .btn {
@@ -304,18 +359,6 @@ input[type="text"],
 .catalog-kind {
   font-size: 12px;
   color: var(--hint);
-}
-
-.search-result {
-  background: var(--secondary-bg);
-  border-radius: 10px;
-  padding: 10px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-size: 13px;
-  border: 1px solid var(--border);
 }
 
 .toast {

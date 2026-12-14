@@ -75,3 +75,19 @@ async def configure_telegram_ui(bot: Bot, settings: Settings) -> None:
         )
     except TelegramError as exc:
         logger.warning("Failed to configure one or more Telegram UI settings: %s", exc)
+
+
+async def fetch_bot_profile_photo_bytes(bot: Bot) -> bytes | None:
+    """Download the bot's own Telegram profile photo (if configured) for Mini App branding."""
+    try:
+        me = await bot.get_me()
+        photos = await bot.get_user_profile_photos(me.id, limit=1)
+        if not photos.photos:
+            return None
+        largest = photos.photos[0][-1]
+        tg_file = await bot.get_file(largest.file_id)
+        data = await tg_file.download_as_bytearray()
+        return bytes(data)
+    except TelegramError as exc:
+        logger.debug("Could not fetch bot profile photo: %s", exc)
+        return None

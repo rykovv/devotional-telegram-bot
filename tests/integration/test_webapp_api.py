@@ -80,6 +80,11 @@ async def test_webapp_full_settings_crud_and_auth(
         app_res = await client.get("/app")
         assert app_res.status_code == 200
         assert "telegram-web-app.js" in app_res.text
+        assert "/app/logo" in app_res.text
+
+        logo_res = await client.get("/app/logo")
+        assert logo_res.status_code == 200
+        assert logo_res.headers["content-type"].startswith("image/")
 
         # 2. Unauthenticated API request must return 401
         unauth = await client.get("/api/v1/settings")

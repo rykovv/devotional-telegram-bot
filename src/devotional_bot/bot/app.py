@@ -19,7 +19,7 @@ from telegram.request import HTTPXRequest
 
 from devotional_bot.bot.container import CONTAINER_KEY, AppContainer, get_container
 from devotional_bot.bot.handlers import admin, bible, info, quiz, settings
-from devotional_bot.bot.ui_setup import configure_telegram_ui
+from devotional_bot.bot.ui_setup import configure_telegram_ui, fetch_bot_profile_photo_bytes
 from devotional_bot.config import Settings
 from devotional_bot.db.engine import create_engine_from_url, create_session_factory
 from devotional_bot.services.content import ContentService
@@ -57,6 +57,7 @@ async def _error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> 
 async def _post_init(application: Application) -> None:
     container: AppContainer = application.bot_data[CONTAINER_KEY]
     await configure_telegram_ui(application.bot, container.settings)
+    container.bot_logo_bytes = await fetch_bot_profile_photo_bytes(application.bot)
     await container.subscriptions.recompute_schedules_if_tzdata_changed()
 
 

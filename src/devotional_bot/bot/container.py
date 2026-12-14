@@ -27,6 +27,7 @@ class AppContainer:
     delivery: DeliveryService
     quiz: QuizService
     stats: StatsService
+    bot_logo_bytes: bytes | None = None
 
     async def close(self) -> None:
         await self.engine.dispose()

@@ -5,9 +5,9 @@
     tg.expand();
   }
 
-  let currentState = null;
   let allRegions = [];
   let toastTimer = null;
+  let autoSyncedOnce = false;
 
   const $ = (id) => document.getElementById(id);
 
@@ -75,14 +75,17 @@
     return data;
   }
 
+  function getBrowserFallbackTimezone() {
+    try {
+      return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   function populateTimezoneSelect(selectedIana) {
     const select = $("tz-select");
     select.innerHTML = "";
-
-    const placeholder = document.createElement("option");
-    placeholder.value = "";
-    placeholder.textContent = "— Seleccionar zona horaria —";
-    select.appendChild(placeholder);
 
     let foundSelected = false;
     for (const region of allRegions) {
@@ -106,60 +109,37 @@
       custom.value = selectedIana;
       custom.textContent = selectedIana;
       custom.selected = true;
-      select.insertBefore(custom, select.children[1] || null);
+      select.insertBefore(custom, select.firstChild);
     }
   }
 
   function renderState(state) {
-    currentState = state;
     $("loading").classList.add("hidden");
     $("content").classList.remove("hidden");
 
     $("greeting").textContent = `Hola, ${state.user.first_name}`;
 
-    // Timezone section
+    // Compact automatic timezone status
     const tz = state.timezone;
-    $("tz-skipped-toggle").checked = Boolean(tz.timezone_skipped);
+    const ipTz = tz.detected_from_ip && tz.detected_from_ip.time_zone;
+    const activeTz = tz.time_zone || ipTz || getBrowserFallbackTimezone();
 
     if (tz.timezone_skipped) {
-      $("tz-badge").textContent = "Por defecto";
-      $("tz-summary").textContent =
-        "Usando 10:00 pm Pacífico del día anterior. Desactive la casilla para elegir su zona horaria y hora preferida.";
-    } else if (tz.time_zone) {
-      $("tz-badge").textContent = tz.utc_offset || tz.time_zone;
-      $("tz-summary").textContent = `Zona horaria activa: ${tz.time_zone} (${tz.utc_offset}).`;
+      $("tz-current-label").textContent = "Horario por defecto (10:00 pm Pacífico)";
+      $("tz-source-note").textContent = "Pulse «Cambiar» para usar su zona horaria local";
+    } else if (activeTz) {
+      const offsetStr = tz.utc_offset || (tz.detected_from_ip && tz.detected_from_ip.utc_offset) || "";
+      $("tz-current-label").textContent = offsetStr ? `${activeTz} (${offsetStr})` : activeTz;
+      $("tz-source-note").textContent =
+        ipTz && activeTz === ipTz
+          ? "Detectada automáticamente por IP (cambio de horario incluido)"
+          : "Ajuste automático de cambio de horario (DST) incluido";
     } else {
-      $("tz-badge").textContent = "Sin configurar";
-      $("tz-summary").textContent =
-        "Elija o detecte su zona horaria para recibir las lecturas a su hora local exacta.";
+      $("tz-current-label").textContent = "Zona horaria automática";
+      $("tz-source-note").textContent = "Se detectará automáticamente al suscribirse";
     }
 
-    populateTimezoneSelect(tz.time_zone);
-
-    // IP-detected timezone banner (or browser Intl fallback on private/localhost IP)
-    const detectedIp = tz.detected_from_ip;
-    const browserTz = (() => {
-      try {
-        return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
-      } catch (_) {
-        return null;
-      }
-    })();
-    const suggestedTz = detectedIp.time_zone || browserTz;
-    const suggestionBanner = $("ip-suggestion");
-    if (suggestedTz && suggestedTz !== tz.time_zone) {
-      const label = detectedIp.time_zone
-        ? `${detectedIp.time_zone} (${detectedIp.utc_offset})`
-        : `${suggestedTz} (dispositivo)`;
-      $("ip-tz-label").textContent = label;
-      $("btn-apply-ip-tz").dataset.tz = suggestedTz;
-      suggestionBanner.classList.remove("hidden");
-    } else {
-      suggestionBanner.classList.add("hidden");
-    }
-
-    // New subscription hour picker visibility
-    $("new-hour-row").classList.toggle("hidden", Boolean(tz.timezone_skipped));
+    populateTimezoneSelect(activeTz);
 
     // Active subscriptions list
     const subsList = $("subs-list");
@@ -298,47 +278,36 @@
       catalogList.appendChild(row);
     }
 
-    // Danger zone visibility
     $("danger-section").classList.toggle("hidden", !state.user.registered);
   }
 
-  async function saveTimezone(timeZone, skipped = false) {
+  async function saveTimezone(timeZone, silent = false) {
     try {
       const updated = await apiFetch("/api/v1/timezone", {
         method: "PUT",
-        body: JSON.stringify({ time_zone: timeZone, skipped }),
+        body: JSON.stringify({ time_zone: timeZone, skipped: false }),
       });
-      haptic("success");
       renderState(updated);
-      showToast(skipped ? "Horario por defecto activado" : `Zona horaria: ${timeZone}`);
+      if (!silent) {
+        haptic("success");
+        $("tz-override-panel").classList.add("hidden");
+        showToast(`Zona horaria: ${timeZone}`);
+      }
     } catch (err) {
-      haptic("error");
-      showToast(err.message);
+      if (!silent) {
+        haptic("error");
+        showToast(err.message);
+      }
     }
   }
 
   function wireEvents() {
-    $("btn-apply-ip-tz").addEventListener("click", () => {
-      const tz = $("btn-apply-ip-tz").dataset.tz;
-      if (tz) saveTimezone(tz, false);
+    $("btn-toggle-tz-edit").addEventListener("click", () => {
+      $("tz-override-panel").classList.toggle("hidden");
     });
 
-    $("btn-detect-ip").addEventListener("click", async () => {
-      try {
-        const res = await apiFetch("/api/v1/timezone/detect");
-        let tz = res.time_zone;
-        if (!tz) {
-          tz = Intl.DateTimeFormat().resolvedOptions().timeZone || null;
-        }
-        if (tz) {
-          await saveTimezone(tz, false);
-        } else {
-          showToast("No se pudo detectar automáticamente; seleccione una ciudad.");
-        }
-      } catch (err) {
-        haptic("error");
-        showToast(err.message);
-      }
+    $("btn-close-tz-edit").addEventListener("click", () => {
+      $("tz-override-panel").classList.add("hidden");
     });
 
     $("tz-select").addEventListener("change", () => {
@@ -346,57 +315,18 @@
       if (val) saveTimezone(val, false);
     });
 
-    $("tz-skipped-toggle").addEventListener("change", (ev) => {
-      const checked = ev.target.checked;
-      if (checked) {
-        saveTimezone(null, true);
-      } else {
-        const fallback =
-          (currentState && currentState.timezone.detected_from_ip.time_zone) ||
-          Intl.DateTimeFormat().resolvedOptions().timeZone ||
-          "America/Los_Angeles";
-        saveTimezone(fallback, false);
-      }
-    });
-
-    const runSearch = async () => {
-      const q = $("tz-search-input").value.trim();
-      const box = $("tz-search-result");
-      if (!q) {
-        box.classList.add("hidden");
-        return;
-      }
+    $("btn-reset-ip-tz").addEventListener("click", async () => {
       try {
-        const data = await apiFetch(`/api/v1/timezones?q=${encodeURIComponent(q)}`);
-        box.innerHTML = "";
-        if (data.match) {
-          const span = document.createElement("span");
-          span.textContent = `${data.match.iana} (${data.match.utc_offset})`;
-          const apply = document.createElement("button");
-          apply.type = "button";
-          apply.className = "btn btn-primary btn-sm";
-          apply.textContent = "Aplicar";
-          apply.addEventListener("click", () => {
-            box.classList.add("hidden");
-            $("tz-search-input").value = "";
-            saveTimezone(data.match.iana, false);
-          });
-          box.appendChild(span);
-          box.appendChild(apply);
+        const res = await apiFetch("/api/v1/timezone/detect");
+        const tz = res.time_zone || getBrowserFallbackTimezone();
+        if (tz) {
+          await saveTimezone(tz, false);
         } else {
-          box.textContent = "No se encontró ninguna zona horaria para esa búsqueda.";
+          showToast("No se pudo detectar automáticamente; elija una zona de la lista.");
         }
-        box.classList.remove("hidden");
       } catch (err) {
+        haptic("error");
         showToast(err.message);
-      }
-    };
-
-    $("btn-tz-search").addEventListener("click", runSearch);
-    $("tz-search-input").addEventListener("keydown", (ev) => {
-      if (ev.key === "Enter") {
-        ev.preventDefault();
-        runSearch();
       }
     });
 
@@ -426,6 +356,19 @@
         apiFetch("/api/v1/settings"),
       ]);
       allRegions = tzData.regions || [];
+
+      // Default to automatic IP-based timezone seamlessly on first open
+      const tz = settingsData.timezone;
+      if (!autoSyncedOnce && !tz.time_zone && !tz.timezone_skipped) {
+        autoSyncedOnce = true;
+        const autoTz =
+          (tz.detected_from_ip && tz.detected_from_ip.time_zone) || getBrowserFallbackTimezone();
+        if (autoTz) {
+          await saveTimezone(autoTz, true);
+          return;
+        }
+      }
+
       renderState(settingsData);
     } catch (err) {
       $("loading").innerHTML = `<p class="muted">⚠️ No se pudo cargar: ${err.message}</p>`;
