@@ -58,7 +58,7 @@ async def configure_telegram_ui(bot: Bot, settings: Settings) -> None:
         if settings.webapp_url:
             await bot.set_chat_menu_button(
                 menu_button=MenuButtonWebApp(
-                    text="⚙️ Ajustes",
+                    text="Menú",
                     web_app=WebAppInfo(url=settings.webapp_url),
                 )
             )

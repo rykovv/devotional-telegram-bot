@@ -23,7 +23,7 @@ def build_settings_hub_keyboard(
         rows.append(
             [
                 InlineKeyboardButton(
-                    "🌐 Abrir panel de ajustes (Mini App)",
+                    "🌐 Abrir Menú (Mini App)",
                     web_app=WebAppInfo(url=webapp_url),
                 )
             ]
